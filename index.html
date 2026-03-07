@@ -3,277 +3,1097 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MD 知识库目录</title>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.2.0/github-markdown-dark.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
-    
-    <style>
-        :root { --bg-color: #0d1117; --text-color: #c9d1d9; --accent: #58a6ff; --heading-color: #58a6ff; }
-        #theme-dark-pad { position: fixed; bottom: 0; left: 0; width: 60px; height: 60px; z-index: 9999; cursor: pointer; background: transparent; }
-        #theme-light-pad { position: fixed; bottom: 0; right: 0; width: 60px; height: 60px; z-index: 9999; cursor: pointer; background: transparent; }
-        body { background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; font-family: -apple-system, system-ui, sans-serif; }
-        
-        /* 目录样式 */
-        #list-view { max-width: 800px; margin: 40px auto; padding: 20px; }
-        .list-header { border-bottom: 1px solid #30363d; padding-bottom: 10px; margin-bottom: 20px; }
-        .md-item { 
-            display: block; padding: 12px 15px; margin: 5px 0;
-            color: var(--accent); text-decoration: none; border-radius: 6px;
-            background: #161b22; transition: 0.2s; border: 1px solid transparent;
-        }
-        .md-item:hover { background: #21262d; border-color: #8b949e; }
-        .md-item span { color: #8b949e; font-size: 0.9em; margin-right: 10px; }
-
-        /* 阅读器容器 */
-        #reader-view { display: none; }
-        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
-        .markdown-body { color: var(--text-color) !important; background-color: var(--bg-color) !important; min-width: 200px; }
-        .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { color: var(--heading-color) !important; border-bottom-color: var(--accent) !important; }
-        .md-item { background: rgba(255,255,255,0.05) !important; }
-
-        /* 侧栏目录 */
-        #sidebar { 
-            position: fixed; top: 0; right: -100%; width: 100%; height: 100%; 
-            background: #0d1117; transition: 0.3s; z-index: 2000; padding: 60px 20px 20px; overflow-y: auto; box-sizing: border-box;
-        }
-        #sidebar.open { right: 0; }
-        #back-to-list { 
-            cursor: pointer; position: fixed; top: 0; right: 0; 
-            width: 50px; height: 50px; z-index: 3000; background: transparent; 
+    <title>AI 辅助写书工具</title>
+    <style id="theme-styles">
+        /* --- CSS Styles --- */
+        :root { /* Default Theme */
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-color: #f4f4f4;
+            --text-color: #333;
+            --header-color: #0056b3;
+            --border-color: #ccc;
+            --output-bg: #fff;
+            --output-border: #ddd;
+            --code-bg: #e8e8e8;
+            --pre-bg: #f4f4f4;
+            --spinner-border: #007bff;
+            --spinner-track: #f3f3f3;
+            --loading-text-color: #555;
         }
 
-        .loading { text-align: center; color: #8b949e; margin-top: 100px; font-size: 1.2em; }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 900px;
+            margin: auto;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+        h1, h2 { color: var(--header-color); } /* Page title H1, Section H2 from UI */
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], input[type="password"],
+        textarea {
+            width: calc(100% - 20px);
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 1rem;
+            background-color: var(--output-bg);
+            color: var(--text-color);
+        }
+        textarea { min-height: 150px; resize: vertical; }
+
+        .button-group { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; margin-bottom: 15px; }
+        .main-button { background-color: var(--primary-color); color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: background-color 0.3s ease; }
+        .main-button:hover { background-color: #0056b3; } /* Darker primary */
+        .main-button:disabled { background-color: #cccccc; cursor: not-allowed; }
+        .secondary-button { background-color: var(--secondary-color); color: white; padding: 8px 15px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; transition: background-color 0.3s ease; }
+        .secondary-button:hover { background-color: #5a6268; } /* Darker secondary */
+        .action-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+
+        #output {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: var(--output-bg);
+            border: 1px solid var(--output-border);
+            border-radius: 5px;
+            white-space: normal;
+        }
+        .spinner {
+            border: 4px solid var(--spinner-track);
+            border-top: 4px solid var(--spinner-border);
+            border-radius: 50%;
+            width: 30px; height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loading-text {
+            text-align: center;
+            margin-top: 10px;
+            font-style: italic;
+            color: var(--loading-text-color);
+        }
+        .chapter-output {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .chapter-output:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        /* Removed .section-title, as we rely solely on AI's markdown for titles now */
+        .chapter-output div.markdown-content {
+            padding-left: 0px; /* Resetting this for more consistent markdown rendering */
+        }
+        .chapter-output p[style*="color: red"] { font-weight: bold; }
+
+        /* --- Markdown Rendering Styles --- */
+        /* These styles apply to elements generated by marked.js */
+        #output h1, #output h2, #output h3, #output h4, #output h5, #output h6 {
+            margin-top: 1.5em;
+            margin-bottom: 0.5em;
+            font-weight: bold;
+            color: var(--header-color);
+            line-height: 1.2;
+        }
+        #output h1 { font-size: 2em; } /* AI's # title */
+        #output h2 { font-size: 1.75em; padding-bottom: 0.3em; border-bottom: 1px solid var(--border-color); } /* AI's ## */
+        #output h3 { font-size: 1.5em; } /* AI's ### */
+        #output h4 { font-size: 1.25em; }
+        #output h5 { font-size: 1em; }
+        #output h6 { font-size: 0.9em; color: var(--secondary-color); }
+        #output p { margin-bottom: 1em; }
+        #output code {
+            background-color: var(--code-bg);
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: Consolas, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace;
+            color: #c7254e;
+        }
+        #output pre {
+            background-color: var(--pre-bg);
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin-bottom: 1em;
+        }
+        #output pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #333;
+        }
+        #output ul, #output ol {
+            margin-left: 20px;
+            margin-bottom: 1em;
+        }
+        #output li { margin-bottom: 0.5em; }
+        #output blockquote {
+            border-left: 4px solid var(--border-color);
+            color: #666;
+            padding: 0.5em 1em;
+            margin-left: 0;
+            margin-right: 0;
+            background-color: #f9f9f9;
+        }
+        #output a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        #output a:hover {
+            text-decoration: underline;
+        }
+
+        /* --- Theme Styles --- */
+        .theme-default { /* Already defined in :root */ }
+        .theme-dark { /* Original Dark Theme */
+            --primary-color: #64b5f6; /* Lighter blue for contrast */
+            --secondary-color: #90a4ae; /* Muted blue-gray */
+            --background-color: #1e1e1e; /* Very dark gray */
+            --text-color: #e0e0e0; /* Light gray */
+            --header-color: #42a5f5; /* Brighter blue */
+            --border-color: #424242; /* Darker border */
+            --output-bg: #2c2c2c; /* Slightly lighter dark for output */
+            --output-border: #555555;
+            --code-bg: #3a3a3a; /* Darker code background */
+            --pre-bg: #242424; /* Even darker for pre */
+            --spinner-border: #42a5f5; /* Matches header */
+            --spinner-track: #37474f; /* Dark slate */
+            --loading-text-color: #bdbdbd; /* Lighter gray */
+        }
+        .theme-blue-gray { /* Original Blue-Gray Theme */
+            --primary-color: #563d7c;
+            --secondary-color: #6c757d;
+            --background-color: #e8f0f5;
+            --text-color: #2a3a45;
+            --header-color: #3a506b;
+            --border-color: #abc;
+            --output-bg: #ffffff;
+            --output-border: #dde;
+            --code-bg: #f0f5f9;
+            --pre-bg: #f8f9fa;
+            --spinner-border: #563d7c;
+            --spinner-track: #e8f0f5;
+            --loading-text-color: #555;
+        }
+
+        /* --- New Themes --- */
+
+        /* Dark Theme 2: Midnight Blue */
+        .theme-midnight-blue {
+            --primary-color: #81d4fa; /* Light blue accent */
+            --secondary-color: #90caf9; /* Lighter blue for secondary buttons */
+            --background-color: #0f172a; /* Very dark, slightly blueish */
+            --text-color: #e2e8f0; /* Light gray/blue for text */
+            --header-color: #2563eb; /* A strong blue for headings like H1, H2 */
+            --border-color: #334155; /* Dark slate border */
+            --output-bg: #1e293b; /* Darker blue background for output area */
+            --output-border: #475569;
+            --code-bg: #111827; /* Very dark code bg */
+            --pre-bg: #040f1c; /* Almost black pre bg */
+            --spinner-border: #81d4fa; /* Matches primary accent */
+            --spinner-track: #334155; /* Dark slate track */
+            --loading-text-color: #94a3b8; /* Muted blue-gray */
+        }
+
+        /* Dark Theme 3: Deep Space */
+        .theme-deep-space {
+            --primary-color: #a5d6a7; /* Soft green accent */
+            --secondary-color: #80cbc4; /* Teal accent */
+            --background-color: #0a0a0a; /* Near black */
+            --text-color: #c5e1a5; /* Light lime green text */
+            --header-color: #66bb6a; /* Green headings */
+            --border-color: #333333; /* Dark gray border */
+            --output-bg: #1a1a1a; /* Dark gray output */
+            --output-border: #444444;
+            --code-bg: #222222; /* Slightly lighter dark for code */
+            --pre-bg: #111111; /* Very dark pre */
+            --spinner-border: #a5d6a7; /* Green spinner */
+            --spinner-track: #222222;
+            --loading-text-color: #999999; /* Medium gray */
+        }
+
+        /* Dark Theme 4: Forest Night */
+        .theme-forest-night {
+            --primary-color: #81c784; /* Forest green */
+            --secondary-color: #66bb6a; /* Lighter green */
+            --background-color: #112211; /* Very dark forest green */
+            --text-color: #a5d6a7; /* Light green text */
+            --header-color: #4caf50; /* Stronger green */
+            --border-color: #335533; /* Darker green border */
+            --output-bg: #1c3a1c; /* Dark green output */
+            --output-border: #447744;
+            --code-bg: #2a4d2a; /* Darker code */
+            --pre-bg: #183018; /* Very dark pre */
+            --spinner-border: #81c784; /* Green spinner */
+            --spinner-track: #335533;
+            --loading-text-color: #88aa88; /* Muted green */
+        }
+
+        /* Dark Theme 5: Cyberpunk Neon */
+        .theme-cyberpunk-neon {
+            --primary-color: #ff4081; /* Neon pink */
+            --secondary-color: #00bcd4; /* Neon cyan */
+            --background-color: #0d0d0d; /* Black */
+            --text-color: #f0f0f0; /* Almost white */
+            --header-color: #e91e63; /* Bright pink */
+            --border-color: #333333; /* Dark gray border */
+            --output-bg: #1a1a1a; /* Dark gray output */
+            --output-border: #444444;
+            --code-bg: #2a2a2a; /* Darker code bg */
+            --pre-bg: #000000; /* Black pre bg */
+            --spinner-border: #ff4081; /* Pink neon spinner */
+            --spinner-track: #333333;
+            --loading-text-color: #aaaaaa; /* Lighter gray */
+        }
+
+        /* Dark Theme 6: Obsidian Rock */
+        .theme-obsidian-rock {
+            --primary-color: #78909c; /* Slate gray primary */
+            --secondary-color: #90a4ae; /* Lighter slate secondary */
+            --background-color: #263238; /* Dark blue-gray */
+            --text-color: #eceff1; /* Very light gray */
+            --header-color: #546e7a; /* Medium blue-gray */
+            --border-color: #455a64; /* Darker blue-gray border */
+            --output-bg: #37474f; /* Slightly lighter blue-gray */
+            --output-border: #546e7a;
+            --code-bg: #455a64; /* Even darker blue-gray code */
+            --pre-bg: #2b3a42; /* Darkest blue-gray pre */
+            --spinner-border: #78909c; /* Slate spinner */
+            --spinner-track: #455a64;
+            --loading-text-color: #b0bec5; /* Lighter blue-gray */
+        }
+
+        /* Dark Theme 7: Deep Purple */
+        .theme-deep-purple {
+            --primary-color: #ab47bc; /* Purple primary */
+            --secondary-color: #ce93d8; /* Lighter purple */
+            --background-color: #1a022b; /* Very dark purple */
+            --text-color: #e1bee7; /* Light purple text */
+            --header-color: #7e57c2; /* Medium purple */
+            --border-color: #3a2a4a; /* Darker purple border */
+            --output-bg: #2b123b; /* Dark purple output */
+            --output-border: #4a3a4a;
+            --code-bg: #3a1d4a; /* Darker code */
+            --pre-bg: #1f0a2f; /* Deepest purple pre */
+            --spinner-border: #ab47bc; /* Purple spinner */
+            --spinner-track: #3a2a4a;
+            --loading-text-color: #b39ddb; /* Muted purple */
+        }
+
+        /* Light Theme 1: Classic Sepia */
+        .theme-classic-sepia {
+            --primary-color: #8B4513; /* Saddle Brown */
+            --secondary-color: #A0522D; /* Sienna */
+            --background-color: #F5F5DC; /* Beige */
+            --text-color: #5A2D09; /* Dark Brown */
+            --header-color: #8B4513; /* Saddle Brown */
+            --border-color: #D2B48C; /* Tan */
+            --output-bg: #FFF8DC; /* Cornsilk */
+            --output-border: #EADDCC;
+            --code-bg: #EEDECC; /* Light Tan */
+            --pre-bg: #F5F5DC;
+            --spinner-border: #8B4513; /* Saddle Brown */
+            --spinner-track: #D2B48C; /* Tan */
+            --loading-text-color: #8B4513;
+        }
+
+        /* Light Theme 2: Mint Green */
+        .theme-mint-green {
+            --primary-color: #26a69a; /* Teal */
+            --secondary-color: #4db6ac; /* Lighter Teal */
+            --background-color: #f0fff0; /* Honeydew */
+            --text-color: #004d40; /* Dark Teal */
+            --header-color: #00796b; /* Darker Teal */
+            --border-color: #98ee98; /* Light Green */
+            --output-bg: #ffffff; /* White */
+            --output-border: #a5d6a7; /* Light Green Outlined */
+            --code-bg: #e8f5e9; /* Very Light Green */
+            --pre-bg: #f1f8e9; /* Light Green */
+            --spinner-border: #26a69a; /* Teal Spinner */
+            --spinner-track: #98ee98;
+            --loading-text-color: #388e3c; /* Dark Green */
+        }
+
+         /* Light Theme 3: Minimalist White */
+         .theme-minimalist-white {
+            --primary-color: #007bff; /* Standard Blue */
+            --secondary-color: #6c757d; /* Standard Gray */
+            --background-color: #ffffff; /* Pure White */
+            --text-color: #333333; /* Dark Gray */
+            --header-color: #0056b3; /* Darker Blue */
+            --border-color: #dee2e6; /* Light Gray */
+            --output-bg: #ffffff; /* White */
+            --output-border: #e9ecef; /* Very Light Gray */
+            --code-bg: #f8f9fa; /* Very Light Grayish */
+            --pre-bg: #f8f9fa;
+            --spinner-border: #007bff; /* Blue spinner */
+            --spinner-track: #e9ecef;
+            --loading-text-color: #555555; /* Medium Gray */
+        }
+
+        /* Dark Theme 8: Soft Nocturne */
+        .theme-soft-nocturne {
+            --primary-color: #90caf9; /* Soft Cyan */
+            --secondary-color: #78909c; /* Cool Gray */
+            --background-color: #1a202c; /* Very Dark Blue-Gray */
+            --text-color: #e6fffa; /* Very Light Cyan */
+            --header-color: #4fc3f7; /* Brighter Cyan */
+            --border-color: #4a5568; /* Mid Dark Gray */
+            --output-bg: #2d3748; /* Dark Slate */
+            --output-border: #718096; /* Muted Gray */
+            --code-bg: #384250; /* Darker code */
+            --pre-bg: #1f2735; /* Darker pre */
+            --spinner-border: #90caf9; /* Cyan Spinner */
+            --spinner-track: #4a5568;
+            --loading-text-color: #a0aec0; /* Muted Gray */
+        }
+
+        /* Dark Theme 9: Volcanic Ash */
+        .theme-volcanic-ash {
+            --primary-color: #ff8a65; /* Earthy Orange */
+            --secondary-color: #ffb74d; /* Lighter Orange */
+            --background-color: #212121; /* Very Dark Gray */
+            --text-color: #f5f5f5; /* Off-white */
+            --header-color: #ff7043; /* Rich Orange */
+            --border-color: #424242; /* Dark Gray */
+            --output-bg: #303030; /* Darker Gray */
+            --output-border: #616161;
+            --code-bg: #3c3c3c; /* Dark code */
+            --pre-bg: #2a2a2a;
+            --spinner-border: #ff7043; /* Orange Spinner */
+            --spinner-track: #424242;
+            --loading-text-color: #bdbdbd; /* Medium Gray */
+        }
+
+        /* Dark Theme 10: Deep Ocean */
+        .theme-deep-ocean {
+            --primary-color: #4dd0e1; /* Aqua */
+            --secondary-color: #80deea; /* Lighter Aqua */
+            --background-color: #001f3f; /* Very Dark Navy Blue */
+            --text-color: #bff3ff; /* Very Light Cyan */
+            --header-color: #0094c2; /* Medium Navy */
+            --border-color: #003d66; /* Darker Navy Border */
+            --output-bg: #002b55; /* Dark Ocean Blue */
+            --output-border: #005280;
+            --code-bg: #003866; /* Deeper Code Blue */
+            --pre-bg: #001a33;
+            --spinner-border: #4dd0e1; /* Aqua Spinner */
+            --spinner-track: #003d66;
+            --loading-text-color: #80d8ff; /* Light Blue */
+        }
+
     </style>
 </head>
 <body>
 
-    <div id="list-view">
-        <div class="list-header">
-            <h2>Markdown 文档目录</h2>
-            <p id="file-count">正在扫描仓库...</p>
-        </div>
-        <div id="list-content"></div>
+    <h1>AI 辅助写书工具</h1>
+
+    <div class="input-group">
+        <label for="apiKey">Gemini API Key:</label>
+        <input type="password" id="apiKey" placeholder="在此输入你的 API Key">
     </div>
 
-    <div id="reader-view">
-        <div id="toggle-fullscreen" title="点击切换全屏" style="cursor: pointer; position: fixed; top: 0; left: 0; width: 50px; height: 50px; z-index: 1000;"></div>
-        <div id="open-toc" title="点击查看大纲" style="cursor: pointer; position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100px; height: 50px; z-index: 1000;"></div>
-        <div id="back-to-list" title="点击切换侧边目录" style="cursor: pointer; position: fixed; top: 0; right: 0; width: 50px; height: 50px; z-index: 3000;"></div>
-        <div id="sidebar"><h3>目录列表</h3><div id="sidebar-list"></div></div>
-        <div id="toc-modal" style="display:none; position:fixed; top:10%; left:5%; right:5%; bottom:10%; background:rgba(13,17,23,0.98); z-index:5000; border-radius:10px; border:1px solid #30363d; flex-direction: column;">
-            <div style="display:flex; justify-content:space-between; align-items: center; padding: 15px 20px; background: #161b22; border-bottom: 1px solid #30363d; border-radius: 10px 10px 0 0; position: sticky; top: 0;">
-                <strong style="color: var(--accent);">文章大纲</strong>
-                <button onclick="toggleAllToc()" style="cursor:pointer; background:#21262d; color:#c9d1d9; border:1px solid #8b949e; padding:4px 12px; border-radius:4px;">仅看一级/全部</button>
-            </div>
-            <div id="toc-content" style="padding: 10px 20px 20px; overflow-y: auto; flex: 1;"></div>
-        </div>
-        <div class="container">
-            <article id="content" class="markdown-body">
-                <div class="loading">内容加载中...</div>
-            </article>
+    <div class="input-group">
+        <label for="githubToken">GitHub Personal Access Token:</label>
+        <input type="password" id="githubToken" placeholder="在此输入 GitHub PAT (需要 repo 权限)">
+    </div>
+
+    <div class="input-group">
+        <label for="bookTitle">书名:</label>
+        <div class="input-with-button">
+            <input type="text" id="bookTitle" placeholder="例如：AI 驱动的书籍创作实践">
+            <button id="generateDirectoryButton" class="secondary-button">生成章节目录</button>
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-javascript.min.js"></script>
+    <div class="input-group">
+        <label for="chapterDirectory">章节目录 (每行一个章节, 格式: "章节标题 - 详细描述" 或仅“章节标题”):</label>
+        <textarea id="chapterDirectory" placeholder="输入或等待AI生成目录..."></textarea>
+    </div>
 
-    <script>
-        const REPO_OWNER = "catchase365-crypto";
-        const REPO_NAME = "5s";
-        const MD_PATH = "md";
-        
-        const listView = document.getElementById('list-view');
-        const readerView = document.getElementById('reader-view');
-        const listContent = document.getElementById('list-content');
-        const markdownContent = document.getElementById('content');
-        
-        function setRandomTheme(type) {
-            const h = Math.floor(Math.random() * 360);
-            const theme = {};
-            if (type === 'dark') {
-                theme.bg = `hsl(${h}, ${25 + Math.random() * 30}%, ${5 + Math.random() * 10}%)`;
-                theme.text = `hsl(${h}, 10%, 85%)`;
-                theme.heading = `hsl(${(h + 40) % 360}, 80%, 75%)`;
-                theme.accent = `hsl(${(h + 180) % 360}, 70%, 60%)`;
-            } else {
-                theme.bg = `hsl(${h}, ${30 + Math.random() * 40}%, ${92 + Math.random() * 5}%)`;
-                theme.text = `hsl(${h}, 20%, 20%)`;
-                theme.heading = `hsl(${(h + 200) % 360}, 60%, 35%)`;
-                theme.accent = `hsl(${h}, 80%, 45%)`;
-            }
-            applyTheme(theme);
-        }
+    <div class="input-group">
+        <label for="globalInstructions">全局指令 (可选):</label>
+        <textarea id="globalInstructions" placeholder="例如：请确保内容专业、流畅，代码示例清晰，使用 Markdown 格式。"></textarea>
+    </div>
 
-        function applyTheme(theme) {
-            const root = document.documentElement;
-            root.style.setProperty('--bg-color', theme.bg);
-            root.style.setProperty('--text-color', theme.text);
-            root.style.setProperty('--heading-color', theme.heading);
-            root.style.setProperty('--accent', theme.accent);
-            localStorage.setItem('custom_kb_theme', JSON.stringify(theme));
-        }
+    <div class="controls-footer">
+        <button id="generateFullBookButton" class="main-button" disabled>生成全部内容</button>
+        <button id="syncToGithubButton" class="main-button" style="background-color: #24292e;" disabled>同步到 GitHub</button>
+        <div class="action-buttons">
+            <button id="resetButton" class="secondary-button">重置</button>
 
-        function initTheme() {
-            const saved = localStorage.getItem('custom_kb_theme');
-            if (saved) applyTheme(JSON.parse(saved));
-        }
-        let currentFile = null; // 记录当前打开的文件名
+            <select id="themeSelector">
+                <option value="theme-default">默认主题</option>
+                <option value="theme-dark">暗黑主题 (深灰)</option>
+                <option value="theme-blue-gray">蓝灰主题</option>
+                <option value="theme-midnight-blue">午夜蓝 (暗)</option>
+                <option value="theme-deep-space">深空 (暗, 绿调)</option>
+                <option value="theme-forest-night">森林夜 (暗, 绿)</option>
+                <option value="theme-cyberpunk-neon">赛博朋克霓虹 (暗, 荧光)</option>
+                <option value="theme-obsidian-rock">黑曜石 (暗, 蓝灰)</option>
+                <option value="theme-deep-purple">深紫罗兰 (暗)</option>
+                <option value="theme-classic-sepia">经典复古 (灰褐)</option>
+                <option value="theme-mint-green">薄荷绿 (亮, 绿蓝)</option>
+                <option value="theme-minimalist-white">极简白 (亮)</option>
+                <option value="theme-soft-nocturne">柔和夜曲 (暗, 蓝灰)</option>
+                <option value="theme-volcanic-ash">火山灰 (暗, 橙调)</option>
+                <option value="theme-deep-ocean">深海蓝 (暗)</option>
+            </select>
 
-        // 1. 获取 GitHub 目录列表
-        async function loadFileList() {
+            <button id="copyMarkdownButton" class="secondary-button" disabled>复制 Markdown</button>
+            <button id="exportMdButton" class="secondary-button" disabled>导出为 Markdown</button>
+            <button id="openInNewTabButton" class="secondary-button" disabled>在新标签页中打开阅读</button>
+            <button id="copyPlainTextButton" class="secondary-button" disabled>复制纯文本</button>
+            <button id="exportTxtButton" class="secondary-button" disabled>导出为 Txt</button>
+            <button id="exportWordButton" class="secondary-button" disabled>导出为 Word (.doc)</button>
+        </div>
+    </div>
+
+    <div id="spinner" class="spinner"></div>
+    <div id="loading-status" class="loading-text"></div>
+
+    <h2>生成结果:</h2>
+    <div id="output"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script> <script>
+        // --- JavaScript Code ---
+
+        // --- Configuration ---
+        const GENERATIVE_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-preview:generateContent";
+
+        // --- DOM Elements ---
+        const apiKeyInput = document.getElementById('apiKey');
+        const bookTitleInput = document.getElementById('bookTitle');
+        const chapterDirectoryTextarea = document.getElementById('chapterDirectory');
+        const globalInstructionsTextarea = document.getElementById('globalInstructions');
+        const generateDirectoryButton = document.getElementById('generateDirectoryButton');
+        const generateFullBookButton = document.getElementById('generateFullBookButton');
+        const copyMarkdownButton = document.getElementById('copyMarkdownButton');
+        const exportMdButton = document.getElementById('exportMdButton');
+        const resetButton = document.getElementById('resetButton');
+        const themeSelector = document.getElementById('themeSelector');
+        const outputDiv = document.getElementById('output');
+        const spinnerDiv = document.getElementById('spinner');
+        const loadingTextDiv = document.getElementById('loading-status');
+        const openInNewTabButton = document.getElementById('openInNewTabButton');
+        const copyPlainTextButton = document.getElementById('copyPlainTextButton');
+        const exportTxtButton = document.getElementById('exportTxtButton');
+        const exportWordButton = document.getElementById('exportWordButton');
+        const githubTokenInput = document.getElementById('githubToken');
+        const syncToGithubButton = document.getElementById('syncToGithubButton');
+
+        const GITHUB_REPO = "catchase365-crypto/5s";
+
+        let generatedBookContentHtml = ''; // 存储原始的、包含<div>和原始Markdown的HTML结构
+
+        // --- Initial Setup ---
+        const currentTheme = localStorage.getItem('theme') || 'default';
+        themeSelector.value = currentTheme;
+        applyTheme(currentTheme);
+
+        // --- Event Listeners ---
+        generateDirectoryButton.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            const bookTitle = bookTitleInput.value.trim();
+
+            if (!apiKey) { alert('请输入你的 API Key。'); return; }
+            if (!bookTitle) { alert('请输入书名。'); return; }
+
+            setLoadingState(true, '正在生成章节目录...');
+            chapterDirectoryTextarea.value = '';
+            generatedBookContentHtml = '';
+            outputDiv.innerHTML = '';
+            updateButtonStates(); // 会禁用所有导出按钮
+
             try {
-                const response = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${MD_PATH}`);
-                if (!response.ok) throw new Error('无法读取仓库列表');
-                
-                let files = await response.json();
-                
-                // 仅保留 .md 文件并按名称首字母排序
-                files = files.filter(f => f.name.endsWith('.md'))
-                             .sort((a, b) => a.name.localeCompare(b.name));
+                const directoryPrompt = createDirectoryGenerationPrompt(bookTitle);
+                const directoryContent = await callGenerativeAPI(apiKey, directoryPrompt);
 
-                document.getElementById('file-count').innerText = `共找到 ${files.length} 个文档`;
-                
-                const listHTML = files.map(file => `
-                    <a href="javascript:void(0)" class="md-item" onclick="openReader('${file.download_url}', '${file.name}')">
-                        <span>📄</span> ${file.name}
-                    </a>
-                `).join('');
-                
-                listContent.innerHTML = listHTML;
-                document.getElementById('sidebar-list').innerHTML = listHTML;
+                chapterDirectoryTextarea.value = directoryContent;
+                updateButtonStates();
+                loadingTextDiv.textContent = '章节目录已生成！请检查和编辑后，点击“生成全部内容”。';
 
-            } catch (err) {
-                listContent.innerHTML = `<p style="color:red">加载目录失败: ${err.message}</p>`;
+            } catch (error) {
+                handleError(error, '生成章节目录时出错');
+            } finally {
+                setLoadingState(false);
             }
-        }
+        });
 
-        // 2. 打开阅读器
-        async function openReader(rawUrl, fileName) {
-            // 始终关闭侧边栏
-            document.getElementById('sidebar').classList.remove('open');
-            
-            if (currentFile === fileName && readerView.style.display === 'block') return;
+        generateFullBookButton.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            const bookTitle = bookTitleInput.value.trim();
+            const chapterDirectoryRaw = chapterDirectoryTextarea.value.trim();
+            const globalInstructions = globalInstructionsTextarea.value.trim();
 
-            // 切换前先清空 currentFile，防止 window.scrollTo(0,0) 触发 onscroll 覆盖掉上一本书的进度
-            currentFile = null; 
-            
-            listView.style.display = 'none';
-            readerView.style.display = 'block';
-            window.scrollTo(0, 0);
-            
-            markdownContent.innerHTML = '<div class="loading">正在深度解析文档...</div>';
+            if (!apiKey || !bookTitle || !chapterDirectoryRaw) {
+                 alert('请确保 API Key, 书名, 和章节目录都已填写。'); return;
+            }
+
+            setLoadingState(true, '正在并行生成所有章节内容...');
+            outputDiv.innerHTML = '';
+            generatedBookContentHtml = '';
+            updateButtonStates(); // 禁用导出按钮
+
+            const chapters = parseChapterDirectory(chapterDirectoryRaw.split('\n'));
+            if (chapters.length === 0) { alert('未能解析章节目录，请检查格式。'); resetUI(); return; }
 
             try {
-                const res = await fetch(rawUrl);
-                const mdText = await res.text();
+                const chapterResults = await Promise.all(
+                    chapters.map((chapter, index) =>
+                        generateSingleChapter(apiKey, bookTitle, chapterDirectoryRaw, globalInstructions, chapter, index + 1, chapters.length)
+                        .then(content => ({ chapterTitle: chapter.title, content, success: true }))
+                        .catch(error => {
+                            console.error(`Failed to generate chapter "${chapter.title}":`, error);
+                            return { chapterTitle: chapter.title, content: `错误：API 请求失败 (${error.message})`, success: false };
+                        })
+                    )
+                );
 
-                // 配置解析器
-                marked.setOptions({
-                    highlight: (code, lang) => Prism.languages[lang] ? Prism.highlight(code, Prism.languages[lang], lang) : code,
-                    breaks: true,
-                    gfm: true
+                // 组装原始 HTML 结构 (用于复制和导出)
+                generatedBookContentHtml = assembleBookContent(chapterResults);
+                
+                // 将组装好的 HTML 结构（包含原始Markdown）渲染到页面
+                outputDiv.innerHTML = generatedBookContentHtml;
+
+                // 遍历所有 .markdown-content 元素，将它们的 *内容* 从 Markdown 转换为 HTML
+                outputDiv.querySelectorAll('.markdown-content').forEach(div => {
+                    const rawMarkdown = div.textContent; 
+                    div.innerHTML = marked.parse(rawMarkdown);
                 });
 
-                markdownContent.innerHTML = marked.parse(mdText);
-                generateToc();
-                Prism.highlightAll();
-                document.title = fileName;
+                loadingTextDiv.textContent = '所有章节内容已生成！';
+                updateButtonStates(); // 内容已生成，启用导出按钮
 
-                // 先恢复进度，完成后再恢复 currentFile 的监听，防止初始化时的滚动被记录为 0
-                const savedPos = localStorage.getItem('scroll_' + fileName);
-                if (savedPos) {
-                    setTimeout(() => {
-                        window.scrollTo({ top: parseInt(savedPos), behavior: 'instant' });
-                        currentFile = fileName;
-                    }, 150);
+            } catch (error) {
+                handleError(error, '生成全部内容时发生意外错误');
+            } finally {
+                setLoadingState(false);
+            }
+        });
+
+        resetButton.addEventListener('click', () => {
+            if (confirm('确定要重置书名、章节目录、全局指令和生成结果吗（API Key 将被保留）？')) {
+                bookTitleInput.value = '';
+                chapterDirectoryTextarea.value = '';
+                globalInstructionsTextarea.value = '';
+                outputDiv.innerHTML = ''; // Clear rendered HTML
+                generatedBookContentHtml = ''; // Clear raw markdown
+
+                updateButtonStates();
+
+                loadingTextDiv.textContent = '';
+                spinnerDiv.style.display = 'none';
+
+                console.log("输入已重置。API Key 已保留。");
+            }
+        });
+
+        copyMarkdownButton.addEventListener('click', () => {
+            // 复制 Markdown: 我们使用 convertHtmlToMarkdown 从原始HTML结构中提取纯Markdown
+            const markdownText = convertHtmlToMarkdown(generatedBookContentHtml);
+            if (!markdownText) { alert("没有可复制的 Markdown 内容。"); return; }
+
+            navigator.clipboard.writeText(markdownText).then(() => {
+                alert('Markdown 内容已成功复制到剪贴板！');
+            }).catch(err => {
+                console.error('Failed to copy text: ', err);
+                alert('无法复制内容，请手动选择并复制。');
+            });
+        });
+
+        exportMdButton.addEventListener('click', () => {
+            // 导出 Markdown: 逻辑同上
+            const markdownText = convertHtmlToMarkdown(generatedBookContentHtml);
+            if (!markdownText || markdownText.trim() === "") {
+                 alert("没有可导出的 Markdown 内容。"); return;
+            }
+
+            const blob = new Blob([markdownText], { type: 'text/markdown;charset=utf-8;' });
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[-:.]/g, '');
+            const bookTitleForFilename = bookTitleInput.value.trim().replace(/[^a-zA-Z0-9_]/g, '_') || `book_export_${timestamp}`;
+            link.href = URL.createObjectURL(blob);
+            link.download = `${bookTitleForFilename}.md`;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            alert("Markdown 文件已开始下载！");
+        });
+
+        openInNewTabButton.addEventListener('click', () => {
+            // 打开阅读视图: 我们使用 *渲染后* 的 HTML
+            const contentHtml = outputDiv.innerHTML;
+            if (!contentHtml.trim()) {
+                alert("没有内容可供在新标签页中打开。");
+                return;
+            }
+
+            const themeStyles = document.getElementById('theme-styles').innerHTML;
+            const currentBodyClasses = document.body.className;
+            const bookTitle = bookTitleInput.value.trim() || "生成内容";
+
+            const newHtml = `
+            <!DOCTYPE html>
+            <html lang="zh-CN">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title>阅读: ${bookTitle}</title>
+                <style>
+                    ${themeStyles}
+                    body { max-width: 900px; margin: auto; padding: 20px; }
+                    /* 确保 #output 内的样式在新页面中也能正确应用 */
+                    #output h1, #output h2, #output h3, #output h4, #output h5, #output h6 { color: var(--header-color); }
+                    #output code { background-color: var(--code-bg); color: #c7254e; }
+                    #output pre { background-color: var(--pre-bg); }
+                    #output pre code { background-color: transparent; color: var(--text-color); }
+                    #output blockquote { border-left: 4px solid var(--border-color); color: #666; background-color: #f9f9f9; }
+                    #output a { color: var(--primary-color); }
+                </style>
+            </head>
+            <body class="${currentBodyClasses}">
+                <h1>${bookTitle}</h1>
+                <hr>
+                <div id="output">
+                    ${contentHtml}
+                </div>
+            </body>
+            </html>
+            `;
+
+            try {
+                const blob = new Blob([newHtml], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const newWindow = window.open(url, '_blank');
+                if (!newWindow) {
+                    alert("无法打开新标签页，可能被浏览器阻止了。请检查你的浏览器设置。");
+                }
+            } catch (e) {
+                console.error("创建新标签页失败:", e);
+                alert("创建阅读视图失败。");
+            }
+        });
+
+        // --- 复制纯文本  ---
+        copyPlainTextButton.addEventListener('click', () => {
+            // 复制纯文本: 我们使用 *渲染后* 的 .innerText
+            // 这会剥离所有 HTML 标签，但保留换行，完美适用于 Word
+            const plainText = outputDiv.innerText;
+            
+            if (!plainText || plainText.trim() === "") {
+                alert("没有纯文本内容可供复制。");
+                return;
+            }
+
+            navigator.clipboard.writeText(plainText).then(() => {
+                alert('纯文本内容已成功复制到剪贴板！\n你可以直接粘贴到 Word 中，层级已通过换行保留。');
+            }).catch(err => {
+                console.error('Failed to copy plain text: ', err);
+                alert('无法复制纯文本，请手动选择并复制。');
+            });
+        });
+
+        // --- 导出为 Txt ---
+        exportTxtButton.addEventListener('click', () => {
+            // 导出 Txt: 逻辑同上，使用 .innerText
+            const plainText = outputDiv.innerText;
+
+            if (!plainText || plainText.trim() === "") {
+                 alert("没有可导出的 Txt 内容。"); return;
+            }
+
+            const blob = new Blob([plainText], { type: 'text/plain;charset=utf-8;' });
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[-:.]/g, '');
+            const bookTitleForFilename = bookTitleInput.value.trim().replace(/[^a-zA-Z0-9_]/g, '_') || `book_export_${timestamp}`;
+            link.href = URL.createObjectURL(blob);
+            link.download = `${bookTitleForFilename}.txt`;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            alert("Txt 文件已开始下载！");
+        });
+
+        // --- 新增：导出为 Word (.doc) ---
+        exportWordButton.addEventListener('click', () => {
+            // 这个功能利用了 Word 可以解析 HTML 的特性。
+            // 我们将渲染后的 HTML (outputDiv.innerHTML) 和 CSS 样式打包成一个 .doc 文件。
+            // Word 打开时会将其识别为网页，并自动将 H1, H2, H3 转换为 Word 的 "标题 1", "标题 2", "标题 3" 结构。
+
+            const contentHtml = outputDiv.innerHTML;
+            if (!contentHtml.trim()) {
+                alert("没有内容可供导出为 Word。");
+                return;
+            }
+
+            const themeStyles = document.getElementById('theme-styles').innerHTML;
+            const currentBodyClasses = document.body.className;
+            const bookTitle = bookTitleInput.value.trim() || "生成内容";
+
+            // 这段 HTML 结构与 "在新标签页中打开" 非常相似
+            const fullHtmlString = `
+            <!DOCTYPE html>
+            <html lang="zh-CN">
+            <head>
+                <meta charset="UTF-8">
+                <title>${bookTitle}</title>
+                <style>
+                    ${themeStyles}
+                    /* 确保 body 样式在 Word 中应用 */
+                    body { max-width: 900px; margin: auto; padding: 20px; }
+                    /* 重新声明关键样式以确保 Word 正确渲染 */
+                    #output h1, #output h2, #output h3, #output h4, #output h5, #output h6 { color: var(--header-color); }
+                    #output code { background-color: var(--code-bg); color: #c7254e; }
+                    #output pre { background-color: var(--pre-bg); }
+                    #output pre code { background-color: transparent; color: var(--text-color); }
+                    #output blockquote { border-left: 4px solid var(--border-color); color: #666; background-color: #f9f9f9; }
+                    #output a { color: var(--primary-color); }
+                </style>
+            </head>
+            <body class="${currentBodyClasses}">
+                <h1>${bookTitle}</h1>
+                <hr>
+                <div id="output">
+                    ${contentHtml}
+                </div>
+            </body>
+            </html>
+            `;
+            
+            // 关键：使用 application/vnd.ms-word 类型
+            const blob = new Blob([fullHtmlString], { type: 'application/vnd.ms-word;charset=utf-8;' });
+            const link = document.createElement('a');
+            const timestamp = new Date().toISOString().replace(/[-:.]/g, '');
+            const bookTitleForFilename = bookTitleInput.value.trim().replace(/[^a-zA-Z0-9_]/g, '_') || `book_export_${timestamp}`;
+            
+            link.href = URL.createObjectURL(blob);
+            link.download = `${bookTitleForFilename}.doc`; // 关键：使用 .doc 扩展名
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // 提醒用户 Word 的安全提示
+            alert("Word (.doc) 文件已开始下载！\n\n请注意：打开文件时，Word 可能会提示“文件格式与扩展名不匹配”，请点击“是”或“打开”以继续，大纲结构将自动保留。");
+        });
+
+        syncToGithubButton.addEventListener('click', async () => {
+            const token = githubTokenInput.value.trim();
+            const bookTitle = bookTitleInput.value.trim();
+            const markdownText = convertHtmlToMarkdown(generatedBookContentHtml);
+
+            if (!token) { alert('请输入 GitHub Token。'); return; }
+            if (!markdownText) { alert('没有内容可以同步。'); return; }
+
+            const fileName = `${bookTitle.replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, '_') || 'untitled'}.md`;
+            const filePath = `md/${fileName}`;
+
+            if (!confirm(`准备同步到仓库 ${GITHUB_REPO} 的路径: ${filePath}\n确定吗？`)) return;
+
+            setLoadingState(true, '正在上传到 GitHub...');
+            try {
+                // 尝试获取文件以获取 SHA (如果文件已存在则需要 SHA 才能更新)
+                let sha = null;
+                const getFileRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${filePath}`, {
+                    headers: { 'Authorization': `token ${token}` }
+                });
+                if (getFileRes.ok) {
+                    const fileData = await getFileRes.json();
+                    sha = fileData.sha;
+                }
+
+                const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${filePath}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: `Update book: ${bookTitle}`,
+                        content: btoa(unescape(encodeURIComponent(markdownText))),
+                        sha: sha
+                    })
+                });
+
+                if (response.ok) {
+                    alert('同步成功！文件已保存至 GitHub: ' + filePath);
                 } else {
-                    currentFile = fileName;
+                    const errData = await response.json();
+                    throw new Error(errData.message || '上传失败');
                 }
-
-            } catch (err) {
-                markdownContent.innerHTML = `<div style="color:red">加载失败: ${err.message}</div>`;
+            } catch (error) {
+                handleError(error, 'GitHub 同步失败');
+            } finally {
+                setLoadingState(false);
             }
+        });
+
+
+        // --- Theme Selection Listener ---
+        themeSelector.addEventListener('change', (event) => {
+            applyTheme(event.target.value);
+            localStorage.setItem('theme', event.target.value);
+        });
+
+        // --- Theme Application Function ---
+        function applyTheme(themeName) {
+            document.body.classList.remove('theme-default', 'theme-dark', 'theme-blue-gray', 'theme-midnight-blue', 'theme-deep-space', 'theme-forest-night', 'theme-cyberpunk-neon', 'theme-obsidian-rock', 'theme-deep-purple', 'theme-classic-sepia', 'theme-mint-green', 'theme-minimalist-white', 'theme-soft-nocturne', 'theme-volcanic-ash', 'theme-deep-ocean');
+            document.body.classList.add(themeName);
         }
 
-        // 3. 全屏切换与返回目录逻辑
-        document.getElementById('toggle-fullscreen').addEventListener('click', () => {
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen();
+        // --- Button State Management ---
+        function updateButtonStates() {
+            const apiKeyFilled = apiKeyInput.value.trim() !== '';
+            const bookTitleFilled = bookTitleInput.value.trim() !== '';
+            const chapterDirectoryFilled = chapterDirectoryTextarea.value.trim() !== '';
+            
+            // 检查是否有内容生成
+            const contentGenerated = generatedBookContentHtml.trim() !== '';
+
+            generateDirectoryButton.disabled = !apiKeyFilled || !bookTitleFilled;
+            generateFullBookButton.disabled = !apiKeyFilled || !bookTitleFilled || !chapterDirectoryFilled;
+
+            // 只有在生成了内容后才启用这些按钮
+            copyMarkdownButton.disabled = !contentGenerated;
+            exportMdButton.disabled = !contentGenerated;
+            openInNewTabButton.disabled = !contentGenerated;
+            copyPlainTextButton.disabled = !contentGenerated; // 更新
+            exportTxtButton.disabled = !contentGenerated; // 更新
+            exportWordButton.disabled = !contentGenerated; // 新增
+            syncToGithubButton.disabled = !contentGenerated || githubTokenInput.value.trim() === '';
+        }
+
+        // --- Initial Setup and Event Listeners for inputs ---
+        document.addEventListener('DOMContentLoaded', () => {
+            updateButtonStates();
+
+            apiKeyInput.addEventListener('input', updateButtonStates);
+            githubTokenInput.addEventListener('input', updateButtonStates);
+            bookTitleInput.addEventListener('input', updateButtonStates);
+            chapterDirectoryTextarea.addEventListener('input', updateButtonStates);
+        });
+
+        // --- Core Logic Functions ---
+
+        async function callGenerativeAPI(apiKey, prompt) {
+            const response = await fetch(`${GENERATIVE_API_URL}?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        maxOutputTokens: (prompt.includes("章节目录") ? 1500 : 4000),
+                        temperature: prompt.includes("章节目录") ? 0.5 : 0.8,
+                    },
+                }),
+            });
+
+            if (!response.ok) {
+                const errorDetails = await response.text();
+                throw new Error(`HTTP error ${response.status}: ${errorDetails}`);
+            }
+            const data = await response.json();
+            return extractGeneratedText(data);
+        }
+
+        function parseChapterDirectory(lines) {
+            const chapters = [];
+            lines.forEach(line => {
+                const trimmedLine = line.trim();
+                if (trimmedLine) {
+                    const separatorIndex = trimmedLine.indexOf(' - ');
+                    let chapterTitle = trimmedLine;
+                    let chapterDescription = "请根据标题要求，独立、详实地创作本章内容，发挥你的专业能力。";
+
+                    if (separatorIndex > 0) {
+                        const titlePart = trimmedLine.substring(0, separatorIndex).trim();
+                        if (separatorIndex + 3 < trimmedLine.length) {
+                            chapterDescription = trimmedLine.substring(separatorIndex + 3).trim();
+                        }
+                        chapterTitle = titlePart.replace(/^\d+\.\s*/, '').trim();
+                    }
+                    chapters.push({ title: chapterTitle, description: chapterDescription });
+                }
+            });
+            return chapters;
+        }
+
+        async function generateSingleChapter(apiKey, bookTitle, chapterDirectoryRaw, globalInstructions, chapter, currentChapterIndex, totalChapters) {
+            const prompt = createChapterGenerationPrompt(bookTitle, chapterDirectoryRaw, globalInstructions, chapter, currentChapterIndex, totalChapters);
+            return callGenerativeAPI(apiKey, prompt);
+        }
+
+        function createDirectoryGenerationPrompt(bookTitle) {
+            return `
+            **Book Title:** "${bookTitle}"
+            **Task:** Generate a comprehensive, logical, and engaging table of contents for a book titled "${bookTitle}". Aim for a reasonable number of chapters, typically between 8-20. Each chapter entry should consist of a clear title and a brief, descriptive summary of its content (this summary will be used by another AI to generate chapter content). Chapters should be numbered sequentially with a dot separator.
+            **Output Format:** Use Markdown. Each chapter entry should be on a new line, formatted as: "NUMBER. Chapter Title - Description of chapter content."
+            **Example:**
+            
+            1. Introduction - Overview of AI in Book Writing
+            2. Understanding Language Models - Fundamentals of how LLMs work.
+            3. Prompt Engineering - Crafting Effective Instructions.
+            
+            **IMPORTANT:** Output ONLY the Markdown table of contents. DO NOT include any introductory or concluding remarks.
+            `;
+        }
+
+        function createChapterGenerationPrompt(bookTitle, chapterDirectoryRaw, globalInstructions, chapter, currentChapterIndex, totalChapters) {
+            const formatTocForAI = (tocLines) => tocLines.split('\n').map((line, idx) => {
+                const lineParts = line.trim().split(' - ');
+                const title = lineParts[0].trim();
+                return `${idx + 1}. ${title}`;
+            }).join('\n');
+
+            return `
+            **Book Context:**
+            - **Title:** "${bookTitle}"
+            **General Writing Guidelines:**
+            ${globalInstructions || "Produce engaging, accurate, and well-structured text. Use Markdown formatting appropriately. Maintain a consistent style."}
+
+            **Specific Chapter Objective:**
+            - **Main Book Chapter:** ${currentChapterIndex} of ${totalChapters}
+            - **Main Chapter Title:** "${chapter.title}"
+            - **Main Chapter Focus/Description:** "${chapter.description}"
+
+            **Output Format Requirements (Markdown ONLY):**
+            1.  **Main Chapter Title:** MUST start with exactly '# ' followed by the chapter number from the table of contents (e.g., '1.') and its title. Example: '# 1. Introduction: The Dawn of AI'.
+            2.  **Sub-sections:** You MAY use '## ' for sub-sections. The numbering MUST follow the main chapter number AND a sub-section number (e.g., '## 1.1 Sub-section Title'). AI is responsible for generating the correct sequential sub-section numbers (e.g., 1.2, 1.3, etc.).
+            3.  **Sub-Sub-sections:** You MAY use '### ' for sub-sub-sections. The numbering MUST follow the hierarchy AND sub-sub-section numbers (e.g., '### 1.1.1 Sub-sub-section Title'). AI is responsible for generating the correct sequential sub-sub-section numbers (e.g., 1.1.2, 1.1.3, etc.).
+            4.  **Deepest Heading Level:** Do NOT use headings deeper than '###'.
+            5.  **Further Detail/Points:** For details beyond '###' or for enumerating specific points within a section or sub-section, use standard Markdown unordered lists ('- ' or '* ') or ordered lists ('1. '). The numbering for these lists should be independent within each section/sub-section.
+            6.  **Code Blocks:** Use standard Markdown code blocks for any code examples (e.g., \`\`\`javascript\n code here \n\`\`\`).
+            7.  **Paragraphs:** Ensure content is broken into readable paragraphs.
+            8.  **DO NOT include:** Any introductory phrases (e.g. "Here is the content for chapter...", "AI-generated text for..."), transitional phrases between this chapter and others, summaries, or concluding remarks. Output MUST BE ONLY the chapter content strictly following the specified format.
+
+            **Begin your Markdown output NOW for the content of Chapter "${chapter.title}":**
+            `;
+        }
+
+        function extractGeneratedText(data) {
+            if (data && data.candidates && data.candidates.length > 0 && data.candidates[0].content && data.candidates[0].content.parts) {
+                let text = '';
+                data.candidates[0].content.parts.forEach(part => { if (part.text) text += part.text; });
+                return cleanUpAIBoilerplate(text).trim() || "AI 未能生成有效文本。";
+            } else if (data && data.error) {
+                return `API Error: ${data.error.message || JSON.stringify(data.error)}`;
             } else {
-                document.exitFullscreen();
+                return `警告：未能解析 AI 的返回内容：${JSON.stringify(data)}`;
             }
-        });
-
-        document.getElementById('back-to-list').addEventListener('click', () => {
-            document.getElementById('sidebar').classList.toggle('open');
-        });
-
-        const tocModal = document.getElementById('toc-modal');
-        document.getElementById('open-toc').addEventListener('click', () => {
-            const isOpen = tocModal.style.display === 'flex';
-            tocModal.style.display = isOpen ? 'none' : 'flex';
-            // 禁止背景文章滚动，防止冲突
-            document.body.style.overflow = isOpen ? '' : 'hidden';
-        });
-
-        function generateToc() {
-            const headings = markdownContent.querySelectorAll('h1, h2, h3');
-            const toc = document.getElementById('toc-content');
-            toc.innerHTML = '';
-            headings.forEach((h, i) => {
-                if(!h.id) h.id = 'heading-' + i;
-                const level = h.tagName.toLowerCase();
-                const div = document.createElement('div');
-                div.setAttribute('data-level', level);
-                div.style.paddingLeft = (level === 'h1' ? '0' : level === 'h2' ? '20px' : '40px');
-                div.style.cursor = 'pointer';
-                div.style.margin = '8px 0';
-                div.style.borderLeft = '2px solid transparent';
-                div.innerHTML = h.innerText;
-                div.onclick = () => { 
-                    h.scrollIntoView({behavior: 'smooth'}); 
-                    tocModal.style.display = 'none';
-                    document.body.style.overflow = '';
-                };
-                toc.appendChild(div);
-            });
         }
 
-        function toggleAllToc() {
-            const tocContainer = document.getElementById('toc-content');
-            const items = Array.from(tocContainer.querySelectorAll('div[data-level]'));
-            const isCollapsing = items.some(i => i.style.display !== 'none' && i.getAttribute('data-level') !== 'h1');
-            
-            // 1. 找到当前视口最上方可见的元素（位置最靠前的非隐藏元素）
-            let target = items.find(item => item.getBoundingClientRect().top > tocContainer.getBoundingClientRect().top);
-            
-            // 2. 执行显示/隐藏切换
-            items.forEach(item => {
-                if (item.getAttribute('data-level') !== 'h1') {
-                    item.style.display = isCollapsing ? 'none' : 'block';
+        function cleanUpAIBoilerplate(text) {
+            let cleaned = text;
+            const boilerplatePatterns = [
+                /^AI 助手为您生成的内容：/i, /^以下是为您生成的.*内容：/i, /^这是.*章节的内容：/i,
+                /^--- begin chapter content ---/i, /^\[.*\]/i, /AI 创作助手/i, /提供以下内容/i,
+                /根据您的要求，生成.*内容如下：/i, /请注意，AI 生成的内容/i, /以上是.*内容/i,
+                /^[\s\n]*\n/
+            ];
+            boilerplatePatterns.forEach(pattern => { cleaned = cleaned.replace(pattern, '').trim(); });
+
+            if (cleaned.length < 40 && cleaned.match(/^[\w\s.,!?-]*$/) && cleaned.toLowerCase().includes("生成")) {
+                return "";
+            }
+            return cleaned;
+        }
+
+        function assembleBookContent(chapterResults) {
+            let finalMarkdownString = '';
+
+            chapterResults.forEach(result => {
+                let chapterMarkdown;
+                if (result.success) {
+                    chapterMarkdown = result.content; // This is the raw markdown from AI
+                } else {
+                    chapterMarkdown = `[生成失败] ${result.content}`;
                 }
+
+                const aiStartsWithMainTitle = chapterMarkdown.trim().startsWith('# ');
+                const displayTitle = result.chapterTitle; 
+
+                let chapterOutputHtml = '';
+                if (aiStartsWithMainTitle) {
+                    chapterOutputHtml = `<div class="markdown-content">${chapterMarkdown}</div>`;
+                } else {
+                    chapterOutputHtml = `
+                        <h2 class="section-title">${displayTitle}</h2>
+                        <div class="markdown-content">${chapterMarkdown}</div>`;
+                }
+                finalMarkdownString += `
+<div class="chapter-output">
+  ${chapterOutputHtml}
+</div>\n`;
+            });
+            return finalMarkdownString;
+        }
+
+        function convertHtmlToMarkdown(htmlFragment) {
+            // 这个函数从 generatedBookContentHtml (它是一个HTML字符串) 中提取原始 Markdown
+            const finalMarkdown = [];
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlFragment; 
+
+            tempDiv.querySelectorAll('.markdown-content').forEach(markdownDiv => {
+                finalMarkdown.push(markdownDiv.textContent.trim());
             });
 
-            // 3. 切换后，将该目标元素滚动回视口顶部
-            if (target) {
-                target.scrollIntoView({ block: 'nearest' });
+            return finalMarkdown.join('\n\n---\n\n'); //用分隔符分开章节
+        }
+
+        function resetUI() {
+            bookTitleInput.value = '';
+            chapterDirectoryTextarea.value = '';
+            globalInstructionsTextarea.value = '';
+            outputDiv.innerHTML = '';
+            generatedBookContentHtml = '';
+
+            updateButtonStates();
+
+            loadingTextDiv.textContent = '';
+            spinnerDiv.style.display = 'none';
+        }
+
+        function setLoadingState(isLoading, message = '') {
+            if (isLoading) {
+                generateDirectoryButton.disabled = true;
+                generateFullBookButton.disabled = true;
+                // 禁用所有导出按钮
+                copyMarkdownButton.disabled = true;
+                exportMdButton.disabled = true;
+                openInNewTabButton.disabled = true;
+                copyPlainTextButton.disabled = true; // 更新
+                exportTxtButton.disabled = true; // 更新
+                exportWordButton.disabled = true; // 新增
+
+                spinnerDiv.style.display = 'block';
+                if (message) {
+                    loadingTextDiv.textContent = message;
+                }
+            } else {
+                spinnerDiv.style.display = 'none';
+                loadingTextDiv.textContent = '';
+                updateButtonStates(); // 在加载结束后，根据是否有内容重新计算按钮状态
             }
         }
 
-        // 实时保存阅读进度
-        window.onscroll = () => {
-            if (readerView.style.display === 'block' && currentFile) {
-                localStorage.setItem('scroll_' + currentFile, window.scrollY);
-            }
-        };
-
-        // 初始化加载
-        initTheme();
-        loadFileList();
+        function handleError(error, context) {
+            console.error(`${context}:`, error);
+            const errorMessage = error.message || '未知错误';
+            outputDiv.innerHTML = `<p style="color: red; font-weight: bold;">[${context}] ${errorMessage}</p>`;
+            loadingTextDiv.textContent = `${context} 失败。`;
+        }
+        
     </script>
-    <div id="theme-dark-pad" onclick="setRandomTheme('dark')" title="随机深色模式"></div>
-    <div id="theme-light-pad" onclick="setRandomTheme('light')" title="随机浅色模式"></div>
 </body>
 </html>
